@@ -1,149 +1,148 @@
-﻿# -*- coding: utf-8 -*-
-
+﻿#v0.002
 import tkinter as tk
 from tkinter import messagebox
-import os
-from datetime import datetime
+import re
+import mysql.connector
 
+def insertarRegistro(nombres, apellidos, edad, estatura, telefono, genero):
+    try:
+        conexion = mysql.connector.connect(
+            host="127.0.0.1",
+            port=3306,
+            user="root",
+            password="domicilio2104",
+            database="programacion"
+        )
 
-def validar_campos():
-    nombre = entry_nombre.get().strip()
-    apellidos = entry_apellidos.get().strip()
-    edad = entry_edad.get().strip()
-    estatura = entry_estatura.get().strip()
-    telefono = entry_telefono.get().strip()
-    genero = genero_var.get()
+        cursor = conexion.cursor()
 
-    # Nombre (solo letras y espacios)
-    if not nombre.replace(" ", "").isalpha():
-        messagebox.showerror("Error", "Nombre inválido (solo letras)")
+        query = """
+        INSERT INTO registros (nombres, apellidos, telefono, estatura, edad, genero)
+        VALUES (%s, %s, %s, %s, %s, %s)
+        """
+        valores = (nombres, apellidos, telefono, estatura, edad, genero)
+
+        cursor.execute(query, valores)
+        conexion.commit()
+
+        cursor.close()
+        conexion.close()
+
+        messagebox.showinfo("Información", "Datos guardados en la base de datos con éxito.")
+
+    except mysql.connector.Error as err:
+        messagebox.showerror("Error", f"Error al insertar los datos: {err}")
+def EnteroValido(valor):
+    try:
+        int(valor)
+        return True
+    except ValueError:
+        messagebox.showerror("Error Edad", "Valor de edad equivocado")
         return False
 
-    # Apellidos
-    if not apellidos.replace(" ", "").isalpha():
-        messagebox.showerror("Error", "Apellidos inválidos (solo letras)")
+def DecimalValido(valor):
+    try:
+        float(valor)
+        return True
+    except ValueError:
         return False
 
-    # Edad
-    if not edad.isdigit():
-        messagebox.showerror("Error", "Edad inválida (solo números)")
-        return False
+def TelefonoValido(valor):
+    return valor.isdigit() and len(valor) == 10
 
-    if int(edad) < 1 or int(edad) > 120:
-        messagebox.showerror("Error", "Edad fuera de rango (1-120)")
-        return False
+def TextoValido(valor):
+    return bool(re.match(r"^[a-zA-Z\s]+$", valor))
 
-    # Estatura (permitimos decimal)
-    if not estatura.replace(".", "", 1).isdigit():
-        messagebox.showerror("Error", "Estatura inválida (ej: 1.75)")
-        return False
+def borrar():
+    tbNombre.delete(0, tk.END)
+    tbApellidos.delete(0, tk.END)
+    tbEdad.delete(0, tk.END)
+    tbTelefono.delete(0, tk.END)
+    tbEstatura.delete(0, tk.END)
+    rbSeleccionGenero.set(0)
 
-    if float(estatura) < 0.5 or float(estatura) > 2.5:
-        messagebox.showerror("Error", "Estatura fuera de rango")
-        return False
+def guardar():
+    nombres = tbNombre.get()
+    apellidos = tbApellidos.get()
+    edad = tbEdad.get()
+    tel = tbTelefono.get()
+    estatura = tbEstatura.get()
+    genero = ""
 
-    # Teléfono (exactamente 10 dígitos)
-    if not telefono.isdigit() or len(telefono) != 10:
-        messagebox.showerror("Error", "Teléfono debe tener 10 dígitos")
-        return False
+    if rbSeleccionGenero.get() == 1:
+        genero = "Masculino"
+    elif rbSeleccionGenero.get() == 2:
+        genero = "Femenino"
+    elif rbSeleccionGenero.get() == 3:
+        genero = "No Definido"
 
-    # Género
-    if genero == "":
-        messagebox.showwarning("Error", "Seleccione un género")
-        return False
+    if (EnteroValido(edad) and DecimalValido(estatura) and
+        TelefonoValido(tel) and TextoValido(nombres) and
+        TextoValido(apellidos)):
 
-    return True
+        datos = (
+            "Nombre : " + nombres + "\n" +
+            "Apellidos : " + apellidos + "\n" +
+            "Edad : " + edad + "\n" +
+            "Telefono : " + tel + "\n" +
+            "Estatura : " + estatura + "\n" +
+            "Genero : " + genero
+        )
 
+        with open(r"C:\Users\carol\Desktop\miguel\programacion avanzada\3N-MiguelRuiz-BackupPy.txt", "a", encoding="utf-8") as archivo:
+            insertarRegistro(nombres, apellidos, edad, estatura, tel, genero)
+            archivo.write(datos + "\n\n")
 
-def guardar_datos():
-    if not validar_campos():
-        return
+        messagebox.showinfo("Informacion", "Datos guardados correctamente \n" + datos)
+    else:
+        messagebox.showerror("Error", "Algunos de los campos tienen formato equivocado")
 
-    ruta = os.path.join(
-        os.path.expanduser("~"),
-        "Documents",
-        "RegistrosUsuarios.txt"
-    )
-
-    datos = (
-        f"Fecha: {datetime.now()}\n"
-        f"Nombre: {entry_nombre.get()}\n"
-        f"Apellidos: {entry_apellidos.get()}\n"
-        f"Edad: {entry_edad.get()}\n"
-        f"Estatura: {entry_estatura.get()}\n"
-        f"Telefono: {entry_telefono.get()}\n"
-        f"Genero: {genero_var.get()}\n"
-        "-----------------------------------\n"
-    )
-
-    with open(ruta, "a", encoding="utf-8") as archivo:
-        archivo.write(datos)
-
-    messagebox.showinfo("Éxito", "Datos guardados correctamente")
-    limpiar_campos()
-
-
-def limpiar_campos():
-    entry_nombre.delete(0, tk.END)
-    entry_apellidos.delete(0, tk.END)
-    entry_edad.delete(0, tk.END)
-    entry_estatura.delete(0, tk.END)
-    entry_telefono.delete(0, tk.END)
-    genero_var.set("")
-
-
-# INTERFAZ
 ventana = tk.Tk()
-ventana.title("Registro de Usuario")
-ventana.geometry("400x450")
-ventana.resizable(False, False)
+ventana.configure(bg="pink")
+ventana.geometry("350x550")
+ventana.title("Actividad 07 - Formulario de Registro Vr. 001")
 
-tk.Label(ventana, text="Registro de Usuario",
-         font=("Arial", 16, "bold")).pack(pady=10)
+rbSeleccionGenero = tk.IntVar()
 
-frame = tk.Frame(ventana)
-frame.pack(pady=10)
+tk.Label(ventana, text="Nombre : ", font=("Segoe UI", 14, "bold")).pack(padx=10, pady=8)
+tbNombre = tk.Entry(ventana, width=35, justify="center")
+tbNombre.pack()
 
-tk.Label(frame, text="Nombre").grid(row=0, column=0)
-entry_nombre = tk.Entry(frame)
-entry_nombre.grid(row=0, column=1)
+tk.Label(ventana, text="Apellidos : ", font=("Segoe UI", 14, "bold")).pack(padx=10, pady=8)
+tbApellidos = tk.Entry(ventana, width=35, justify="center")
+tbApellidos.pack()
 
-tk.Label(frame, text="Apellidos").grid(row=1, column=0)
-entry_apellidos = tk.Entry(frame)
-entry_apellidos.grid(row=1, column=1)
+tk.Label(ventana, text="Edad : ", font=("Segoe UI", 14, "bold")).pack(padx=10, pady=8)
+tbEdad = tk.Entry(ventana, width=10, justify="center")
+tbEdad.pack()
 
-tk.Label(frame, text="Edad").grid(row=2, column=0)
-entry_edad = tk.Entry(frame)
-entry_edad.grid(row=2, column=1)
+tk.Label(ventana, text="Estatura : ", font=("Segoe UI", 14, "bold")).pack(padx=10, pady=8)
+tbEstatura = tk.Entry(ventana, width=15, justify="center")
+tbEstatura.pack()
 
-tk.Label(frame, text="Estatura (ej: 1.75)").grid(row=3, column=0)
-entry_estatura = tk.Entry(frame)
-entry_estatura.grid(row=3, column=1)
+tk.Label(ventana, text="Telefono : ", font=("Segoe UI", 14, "bold")).pack(padx=10, pady=8)
+tbTelefono = tk.Entry(ventana, width=35, justify="center")
+tbTelefono.pack()
 
-tk.Label(frame, text="Teléfono").grid(row=4, column=0)
-entry_telefono = tk.Entry(frame)
-entry_telefono.grid(row=4, column=1)
+gb = tk.LabelFrame(ventana, text="Selecione un Genero : ", padx=10, pady=8)
+gb.pack(padx=10, pady=8)
 
-tk.Label(frame, text="Género").grid(row=5, column=0)
-genero_var = tk.StringVar()
+rbMasculino = tk.Radiobutton(gb, text="Masculino", value=1, variable=rbSeleccionGenero)
+rbMasculino.grid(column=1, row=1)
 
-tk.Radiobutton(frame, text="Hombre",
-               variable=genero_var,
-               value="Masculino").grid(row=5, column=1)
+rbFemenino = tk.Radiobutton(gb, text="Femenino", value=2, variable=rbSeleccionGenero)
+rbFemenino.grid(column=2, row=1)
 
-tk.Radiobutton(frame, text="Mujer",
-               variable=genero_var,
-               value="Femenino").grid(row=6, column=1)
+rbNoDefinido = tk.Radiobutton(gb, text="No Definido", value=3, variable=rbSeleccionGenero)
+rbNoDefinido.grid(column=3, row=1)
 
-tk.Button(ventana, text="Guardar",
-          command=guardar_datos,
-          bg="green", fg="white").pack(pady=5)
+gb2 = tk.LabelFrame(ventana, text="")
+gb2.pack(padx=10, pady=8)
 
-tk.Button(ventana, text="Limpiar",
-          command=limpiar_campos).pack(pady=5)
+btnBorrar = tk.Button(gb2, text="Borrar", width=10, padx=10, pady=8, command=borrar)
+btnBorrar.grid(column=2, row=1)
 
-tk.Button(ventana, text="Salir",
-          command=ventana.quit,
-          bg="red", fg="white").pack(pady=5)
+btnGuardar = tk.Button(gb2, text="Guardar", width=10, padx=10, pady=8, command=guardar)
+btnGuardar.grid(column=1, row=1)
 
 ventana.mainloop()
